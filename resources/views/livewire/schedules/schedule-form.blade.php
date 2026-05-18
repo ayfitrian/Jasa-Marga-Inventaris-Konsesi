@@ -40,9 +40,9 @@
                         </select>
                          <x-input-error :messages="$errors->get('frequency')" class="mt-2" />
                     </div>
+                    {{-- PERBAIKAN LABEL: Tanggal Dijadwalkan --}}
                      <div>
-                        <x-input-label for="startDate" value="Tanggal Mulai Berlaku" />
-                        {{-- DIUBAH: wire:model menjadi "startDate" dan ditambahkan .defer --}}
+                        <x-input-label for="startDate" value="Tanggal Dijadwalkan" />
                         <x-text-input wire:model.defer="startDate" id="startDate" class="block mt-1 w-full" type="date" required />
                          <x-input-error :messages="$errors->get('startDate')" class="mt-2" />
                     </div>

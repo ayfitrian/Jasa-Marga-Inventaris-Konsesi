@@ -42,16 +42,17 @@ class Dashboard extends Component
         $this->newSurveys = $surveyQuery->count();
         // --- AKHIR LOGIKA BARU ---
 
-        // --- LOGIKA BARU UNTUK JADWAL MONITORING ---
+        // 3. LOGIKA JADWAL (DIPERBAIKI)
+        // Hitung jadwal yang aktif dan tanggal dijadwalkannya (start_date) ada di bulan ini.
         $scheduleQuery = MaintenanceSchedule::where('is_active', true)
             ->whereMonth('start_date', now()->month)
             ->whereYear('start_date', now()->year);
-        // Jika pengguna adalah staf, filter berdasarkan ID mereka
+
         if (Auth::user()->role === 'staf') {
+            // Jika staf, hanya hitung jadwal yang ditugaskan ke dia
             $scheduleQuery->where('person_in_charge_id', Auth::id());
         }
         $this->upcomingSchedules = $scheduleQuery->count();
-        // --- AKHIR LOGIKA BARU ---
 
         // Query untuk mengambil data kondisi barang
         $conditionData = Inventory::query()

@@ -13,6 +13,24 @@
                 <form wire:submit="save">
                     <div class="space-y-6">
                         <fieldset @if(auth()->user()->role === 'admin' && $surveyId) disabled @endif>
+                            {{-- GANTI BAGIAN DROPDOWN 'maintenanceScheduleId' DENGAN INI --}}
+                        <div class="mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <x-input-label for="maintenanceScheduleId" value="Dasar Laporan (Sumber)" />
+                            <select wire:model.defer="maintenanceScheduleId" id="maintenanceScheduleId" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-jm-blue font-medium focus:ring-jm-blue focus:border-jm-blue">
+                                <option value="">-- Laporan Umum / Insidental --</option>
+                                @if(count($assignedSchedules) > 0)
+                                    <optgroup label="Jadwal Saya (Perintah Kerja)">
+                                        @foreach($assignedSchedules as $schedule)
+                                            {{-- FORMAT TAMPILAN: 📅 29/11 - Nama Aktivitas --}}
+                                            <option value="{{ $schedule->id }}">
+                                                📅 {{ \Carbon\Carbon::parse($schedule->start_date)->format('d/m') }} - {{ $schedule->activity_name }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Pilih Jadwal jika ini adalah tindak lanjut perintah kerja, atau "Laporan Umum" untuk temuan sendiri.</p>
+                        </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <x-input-label for="inventoryId" value="Barang Inventaris" />

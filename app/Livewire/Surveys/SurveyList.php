@@ -64,8 +64,7 @@ class SurveyList extends Component
     // 2. INI BAGIAN PERBAIKANNYA: Tambahkan filter berdasarkan peran (role)
     // Cek jika pengguna yang login adalah 'staf'
     if (Auth::user()->role === 'staf') {
-        // Jika ya, tambahkan kondisi where ke $query yang sudah ada
-        $query->where('reporter_id', Auth::id());
+            $query->where('reporter_id', Auth::id());
     }
 
     // 3. Lanjutkan query dengan filter lainnya dari variabel $query

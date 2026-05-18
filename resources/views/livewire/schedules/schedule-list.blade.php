@@ -85,7 +85,10 @@
                             @forelse($schedules as $schedule)
                             <tr>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{{ $schedule->activity_name }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ \Carbon\Carbon::parse($schedule->schedule_date)->format('d/m/Y') }}</td>
+                                {{-- PERBAIKAN LOGIKA: Gunakan start_date sebagai tanggal dijadwalkan --}}
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {{ \Carbon\Carbon::parse($schedule->start_date)->format('d/m/Y') }}
+                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $schedule->inventory->item_name ?? 'Umum' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $schedule->frequency }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $schedule->personInCharge->name }}</td>

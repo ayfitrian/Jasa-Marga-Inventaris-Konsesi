@@ -5,6 +5,7 @@ namespace App\Livewire\Surveys;
 use Livewire\Component;
 use App\Models\Survey;
 use App\Models\Inventory;
+use App\Models\MaintenanceSchedule; // <-- Tambahkan Model ini
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,6 +23,9 @@ class SurveyForm extends Component
     public ?string $existingAttachmentPath = null;
     public ?string $newCondition = null; 
     
+    // Properti untuk Jadwal Pemeliharaan (Fitur Baru)
+    public ?int $maintenanceScheduleId = null; 
+
     // Properti khusus untuk Admin
     public string $status = 'Baru';
     public ?string $actionNotes = '';
@@ -52,10 +56,10 @@ class SurveyForm extends Component
             'description' => 'required|string|min:10',
             'priority' => 'required|in:Mendesak,Sedang,Rendah',
             'attachment' => 'nullable|file|',
-            'newCondition' => 'nullable|string|in:Baik,Cukup Baik,Perlu Perbaikan,Rusak,Tidak Layak Pakai', // <-- TAMBAHKAN INI
+            'newCondition' => 'nullable|string|in:Baik,Cukup Baik,Perlu Perbaikan,Rusak,Tidak Layak Pakai',
+            'maintenanceScheduleId' => 'nullable|integer', // Validasi untuk dropdown jadwal
         ];
 
-        // Hanya tambahkan aturan validasi ini jika pengguna adalah admin
         if (Auth::user()->role === 'admin') {
             $rules['status'] = 'required|in:Baru,Diterima,Dalam Proses,Ditangguhkan,Selesai';
             $rules['actionNotes'] = 'nullable|string';
@@ -70,35 +74,63 @@ class SurveyForm extends Component
         
         $survey = $this->surveyId ? Survey::findOrFail($this->surveyId) : new Survey();
 
-        $survey->reporter_id = Auth::id();
+        // Set data dasar (hanya set reporter_id jika baru)
+        if (!$this->surveyId) {
+            $survey->reporter_id = Auth::id();
+        }
 
         $survey->inventory_id = $this->inventoryId;
         $survey->report_type = $this->reportType;
-        $survey->description = $this->description;
+        
+        // --- LOGIKA BARU UNTUK JADWAL ---
+        // Jika staf memilih jadwal, kita tambahkan info tersebut ke deskripsi
+        // agar tercatat tanpa perlu mengubah struktur database tabel survey.
+        $finalDescription = $this->description;
+        if ($this->maintenanceScheduleId) {
+            $schedule = MaintenanceSchedule::find($this->maintenanceScheduleId);
+            if ($schedule) {
+                // Tambahkan tag jadwal ke deskripsi jika belum ada
+                $tag = "[Terkait Jadwal: " . $schedule->activity_name . "]";
+                if (!str_contains($finalDescription, $tag)) {
+                    $finalDescription = $tag . "\n" . $finalDescription;
+                }
+            }
+        }
+        $survey->description = $finalDescription;
+        // --------------------------------
+
         $survey->priority = $this->priority;
         $survey->report_date = $this->reportDate;
-        
         $survey->action_notes = $this->actionNotes;
 
-        if (Auth::user()->role === 'admin' && !$this->surveyId) {
-            $survey->status = 'Diterima';
-        } elseif (!$this->surveyId) {
-            $survey->status = 'Baru';
+        // --- PERBAIKAN LOGIKA STATUS ---
+        if (!$this->surveyId) {
+            // LOGIKA SAAT MEMBUAT BARU (CREATE)
+            if (Auth::user()->role === 'admin') {
+                $survey->status = 'Diterima'; // Admin buat langsung diterima
+            } else {
+                $survey->status = 'Baru'; // Staf buat status default Baru
+            }
+        } else {
+            // LOGIKA SAAT UPDATE/EDIT
+            // Kita harus menyimpan status yang dipilih di form (dropdown)
+            // Ini yang sebelumnya menyebabkan status tidak berubah
+            $survey->status = $this->status;
         }
+        // -------------------------------
         
         if ($this->attachment) {
             $path = $this->attachment->store('attachments', 'public');
             $survey->attachment_path = $path;
         }
+
         $survey->save();
 
+        // Update kondisi inventaris jika dipilih
         if ($this->newCondition && $this->inventoryId) {
-            // Cari barang inventaris yang sesuai
             $inventory = Inventory::find($this->inventoryId);
             if ($inventory) {
-                // Update kolom 'condition' pada barang tersebut
                 $inventory->condition = $this->newCondition;
-                // Simpan perubahan pada inventaris
                 $inventory->save();
             }
         }
@@ -109,8 +141,17 @@ class SurveyForm extends Component
 
     public function render()
     {
+        // Ambil jadwal yang ditugaskan ke staf yang sedang login DAN statusnya aktif
+        $assignedSchedules = [];
+        if (Auth::check()) {
+            $assignedSchedules = MaintenanceSchedule::where('person_in_charge_id', Auth::id())
+                ->where('is_active', true)
+                ->get();
+        }
+
         return view('livewire.surveys.survey-form', [
-            'inventories' => Inventory::orderBy('item_name')->get()
+            'inventories' => Inventory::orderBy('item_name')->get(),
+            'assignedSchedules' => $assignedSchedules, // Kirim data jadwal ke view
         ])->layout('layouts.main');
     }
 }
